@@ -17,6 +17,7 @@ namespace MelonDSAndroid
     extern void updateAudioSettings(AudioSettings audioSettings);
     extern void setAudioActiveInstance(std::shared_ptr<MelonInstance> instance);
     extern void cleanupAudio();
+    extern void setAudioFastForwardMode(int mode);
     extern void startAudio();
     extern void pauseAudio();
 }
