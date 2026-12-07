@@ -48,6 +48,7 @@ int observedFrames = 0;
 float fps = 0;
 int targetFps;
 float fastForwardSpeedMultiplier;
+int fastForwardAudioMode = 0;
 bool limitFps = true;
 bool isFastForwardEnabled = false;
 
@@ -65,6 +66,7 @@ Java_me_magnum_melonds_MelonEmulator_setupEmulator(JNIEnv* env, jobject thiz, jo
 {
     MelonDSAndroid::EmulatorConfiguration finalEmulatorConfiguration = MelonDSAndroidConfiguration::buildEmulatorConfiguration(env, emulatorConfiguration);
     fastForwardSpeedMultiplier = finalEmulatorConfiguration.fastForwardSpeedMultiplier;
+    fastForwardAudioMode = finalEmulatorConfiguration.fastForwardAudioMode;
 
     globalCameraManager = env->NewGlobalRef(cameraManager);
 
@@ -516,6 +518,7 @@ JNIEXPORT void JNICALL
 Java_me_magnum_melonds_MelonEmulator_setFastForwardEnabled(JNIEnv* env, jobject thiz, jboolean enabled)
 {
     isFastForwardEnabled = enabled;
+    MelonDSAndroid::setAudioFastForwardMode(enabled ? fastForwardAudioMode : 0);
     if (enabled) {
         limitFps = fastForwardSpeedMultiplier > 0;
         targetFps = 60 * fastForwardSpeedMultiplier;
@@ -553,6 +556,8 @@ Java_me_magnum_melonds_MelonEmulator_updateEmulatorConfiguration(JNIEnv* env, jo
     MelonDSAndroid::EmulatorConfiguration newConfiguration = MelonDSAndroidConfiguration::buildEmulatorConfiguration(env, emulatorConfiguration);
 
     fastForwardSpeedMultiplier = newConfiguration.fastForwardSpeedMultiplier;
+    fastForwardAudioMode = newConfiguration.fastForwardAudioMode;
+    MelonDSAndroid::setAudioFastForwardMode(isFastForwardEnabled ? fastForwardAudioMode : 0);
 
     MelonDSAndroid::updateEmulatorConfiguration(std::make_unique<MelonDSAndroid::EmulatorConfiguration>(std::move(newConfiguration)));
 

@@ -16,6 +16,7 @@ std::shared_ptr<oboe::AudioStream> micInputStream;
 std::shared_ptr<MicInputOboeCallback> micInputCallback;
 
 MelonDSAndroid::AudioSettings currentAudioSettings;
+int audioFastForwardMode = 0;
 std::mutex micBufferMutex;
 int actualMicSource = 0;
 bool isMicInputEnabled = true;
@@ -49,6 +50,7 @@ namespace MelonDSAndroid
         stabilizedOutputCallback = std::make_shared<oboe::StabilizedCallback>(outputCallback.get());
 
         outputCallback->activeInstance = activeInstance;
+        outputCallback->setFastForwardAudioMode(audioFastForwardMode);
 
         oboe::AudioStreamBuilder streamBuilder;
         streamBuilder.setChannelCount(2);
@@ -290,6 +292,13 @@ namespace MelonDSAndroid
     {
         cleanupAudioOutputStream();
         cleanupMicInputStream();
+    }
+
+    void setAudioFastForwardMode(int mode)
+    {
+        audioFastForwardMode = mode;
+        if (outputCallback)
+            outputCallback->setFastForwardAudioMode(mode);
     }
 
     void startAudio()

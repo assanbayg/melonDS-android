@@ -6,9 +6,13 @@
 using namespace melonDS;
 
 #define INTERNAL_FRAME_RATE 59.8260982880808f
+#define MAX_PULL_FRAMES 8192
+#define MAX_PULL_RATIO 8
+#define NORMAL_SPEED_MAX_LATENCY_FRAMES 9600 // 200ms @ 48kHz
 
 OboeCallback::OboeCallback(int volume, void (*onErrorCallback)(void), std::ostream* recordingStream) : _volume(volume), onErrorCallback(onErrorCallback), _recordingStream(recordingStream) {
     audioSampleFrac = 0;
+    pullBuffer.resize(MAX_PULL_FRAMES * 2);
 }
 
 oboe::DataCallbackResult
@@ -26,10 +30,39 @@ OboeCallback::onAudioReady(oboe::AudioStream *stream, void *audioData, int32_t n
     double skew = std::clamp(60.0 / INTERNAL_FRAME_RATE, 0.995, 1.005);
     currentInstance->setAudioOutputSkew(skew);
 
-    int len_in = getNumSamplesOut(len);
-    if (len_in > numFrames) len_in = numFrames;
+    int num_in;
+    int len_in;
+    int mode = fastForwardAudioMode.load(std::memory_order_relaxed);
+    if (mode != 0)
+    {
+        if (mode != activeMode)
+        {
+            stretcher.reset();
+            stretcher.setMaxLatency(NORMAL_SPEED_MAX_LATENCY_FRAMES);
+            stretcher.setRatio(1.0);
+            activeMode = mode;
+        }
 
-    int num_in = currentInstance->readAudioOutput((s16*) audioData, len_in);
+        // Pull everything the emulator has produced (up to a limit) and play it back at normal speed
+        int maxPull = std::min<int>(MAX_PULL_FRAMES, numFrames * MAX_PULL_RATIO);
+        int pulled = currentInstance->readAudioOutput(pullBuffer.data(), maxPull);
+        if (pulled > 0)
+            stretcher.pushInput(pullBuffer.data(), pulled);
+
+        // Play at normal speed. Whatever can't be played in time is skipped by the stretcher
+        stretcher.pullOutput((s16*) audioData, numFrames);
+        num_in = numFrames;
+        len_in = numFrames;
+    }
+    else
+    {
+        activeMode = 0;
+
+        len_in = getNumSamplesOut(len);
+        if (len_in > numFrames) len_in = numFrames;
+
+        num_in = currentInstance->readAudioOutput((s16*) audioData, len_in);
+    }
 
     if (num_in < 1)
     {

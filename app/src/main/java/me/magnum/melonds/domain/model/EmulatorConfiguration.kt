@@ -14,6 +14,7 @@ data class EmulatorConfiguration(
         val dsiNandUri: Uri?,
         val internalDirectory: String,
         val fastForwardSpeedMultiplier: Float,
+        val fastForwardAudioMode: Int, // 0 = raw, 1 = normal speed
         val rewindEnabled: Boolean,
         val rewindPeriodSeconds: Int,
         val rewindWindowSeconds: Int,

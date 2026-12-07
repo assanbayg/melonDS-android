@@ -72,6 +72,7 @@ typedef struct
     char* dsiNandPath;
     char* internalFilesDir;
     float fastForwardSpeedMultiplier;
+    int fastForwardAudioMode;
     bool showBootScreen;
     bool useJit;
     bool syncRtcOnResume;
